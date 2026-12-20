@@ -121,6 +121,15 @@ export const lineKindCodes = {
 
 /** The largest percentage the Percentuale field holds. */
 const maxPercent = 999.99;
+/** The largest amount the schema holds: 11 integer digits, 99,999,999,999.99 EUR. */
+const maxAmountCents = 9_999_999_999_999;
+const largestAmount = `${formatCents(maxAmountCents)} EUR, the largest amount FatturaPA holds`;
+const amountRule = `must be at most ${largestAmount}`;
+
+/** Whether an amount in cents fits the schema's 11 integer digits. */
+function fitsSchema(cents: number): boolean {
+  return Math.abs(cents) <= maxAmountCents;
+}
 
 /** Normalises line adjustments for the arithmetic; invalid ones are reported by buildInvoice. */
 function adjustments(line: InvoiceLine): Adjustment[] {
@@ -577,6 +586,8 @@ function checkWithholdings(
       (!Number.isSafeInteger(fund.taxableCents) || fund.taxableCents < 0)
     )
       check.add(`${at}.taxableCents`, "must be a non-negative integer");
+    else if (fund.taxableCents !== undefined && !fitsSchema(fund.taxableCents))
+      check.add(`${at}.taxableCents`, amountRule);
     return check.optionalText(`${at}.reference`, fund.reference, 20, true);
   });
   // SDI rejects withholdings with nothing subject to them, and the reverse.
@@ -780,6 +791,8 @@ export function buildInvoice(input: InvoiceInput): Invoice {
           );
       } else if (!Number.isSafeInteger(amountCents) || amountCents! <= 0)
         check.add(`${at}.amountCents`, "must be a positive integer");
+      else if (!fitsSchema(amountCents!))
+        check.add(`${at}.amountCents`, amountRule);
       return check.optionalText(
         `${at}.description`,
         adjustment.description,
@@ -803,6 +816,8 @@ export function buildInvoice(input: InvoiceInput): Invoice {
       );
     if (!Number.isSafeInteger(line.unitPriceCents))
       check.add(`${path}.unitPriceCents`, "must be an integer");
+    else if (!fitsSchema(line.unitPriceCents))
+      check.add(`${path}.unitPriceCents`, amountRule);
     (line.adjustments ?? []).forEach((adjustment, i) => {
       const at = `${path}.adjustments[${i}]`;
       const { kind = "discount", percent, amountCents } = adjustment;
@@ -822,6 +837,8 @@ export function buildInvoice(input: InvoiceInput): Invoice {
           );
       } else if (!Number.isSafeInteger(amountCents) || amountCents! <= 0)
         check.add(`${at}.amountCents`, "must be a positive integer");
+      else if (!fitsSchema(amountCents!))
+        check.add(`${at}.amountCents`, amountRule);
     });
     checkVat(check, path, line, seller.taxRegime);
     if (line.withholding !== undefined && typeof line.withholding !== "boolean")
@@ -919,6 +936,11 @@ export function buildInvoice(input: InvoiceInput): Invoice {
             `${at}.amountCents`,
             "must be a positive integer number of cents",
           );
+        else if (
+          item.amountCents !== undefined &&
+          !fitsSchema(item.amountCents)
+        )
+          check.add(`${at}.amountCents`, amountRule);
       });
     } else if (payment.terms === "installments")
       check.add("payment.installments", "is required for instalment terms");
@@ -954,6 +976,27 @@ export function buildInvoice(input: InvoiceInput): Invoice {
     );
   if (input.lines.length + totals.adjustmentLines.length > 9999)
     check.add("adjustments", "would take the invoice over 9999 lines");
+  // Each input amount fits the schema, but a line total (price times quantity) or the
+  // document's totals can still exceed it; past 2^53 cents they would also lose precision.
+  totals.lines.forEach(({ lineTotalCents }, index) => {
+    if (!fitsSchema(lineTotalCents))
+      check.add(`lines[${index}]`, `has a total above ${largestAmount}`);
+  });
+  if (
+    totals.lines.every(({ lineTotalCents }) => fitsSchema(lineTotalCents)) &&
+    ![
+      totals.totalCents,
+      totals.payableCents,
+      ...totals.summary.flatMap((s) => [s.taxableCents, s.vatCents]),
+      ...totals.adjustmentLines.map((l) => l.amountCents),
+      ...totals.pensionFunds.flatMap((f) => [
+        f.taxableCents,
+        f.contributionCents,
+      ]),
+      ...totals.withholdings.flatMap((w) => [w.taxableCents, w.amountCents]),
+    ].every(fitsSchema)
+  )
+    check.add("lines", `the invoice totals exceed ${largestAmount}`);
   if (check.issues.length) throw new FatturaPAError(check.issues);
   if (type === "TD01" && totals.totalCents < 0)
     throw new FatturaPAError([
