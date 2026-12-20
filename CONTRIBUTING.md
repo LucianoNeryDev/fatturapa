@@ -25,7 +25,7 @@ Run these before you commit. CI runs them on Node 20, 22 and 24.
 npm run typecheck
 npm test
 npm run format:check   # npm run format fixes the formatting
-npm run test:schema    # validates generated files against the official XSD (needs curl and xmllint)
+npm run test:schema    # runs the tests against the official XSD 1.2.2 and 1.2.4 (needs curl and xmllint)
 ```
 
 ## Documentation
