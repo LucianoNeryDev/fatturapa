@@ -454,11 +454,18 @@ Parsing takes time and memory in proportion to the input, with no size limit of 
 
 ## Validating against the official schema
 
-`npm run test:schema` downloads the FatturaPA 1.2.2 schema from fatturapa.gov.it and the W3C XML Signature schema it imports into `.xsd/`. It then validates generated invoices, credit notes, discounted, foreign-buyer, public administration and professional invoices (withholding, pension funds, split payment) with `xmllint`. To check your own files:
+The library writes the `versione` `FPR12` or `FPA12` files of the FatturaPA 1.2 namespace. `npm run test:schema` downloads two versions of the official schema from fatturapa.gov.it, with the W3C XML Signature schema they import, checks their SHA-256 digests, and runs the test suite once against each:
+
+- **1.2.2**, the schema the library was written against;
+- **1.2.4**, the current one (specifiche tecniche 1.5, November 2026). It is published as two identical files, `Schema_VFPR12_v1.2.4.xsd` and `Schema_VFPA12_v1.2.4.xsd`.
+
+The suite validates generated invoices, credit notes, discounted, foreign-buyer, public administration and professional invoices (withholding, pension funds, split payment), 40 random invoices and the [examples](../examples/README.md) with `xmllint`. Versions 1.2.3 and 1.2.4 only add codes to the 1.2.2 lists (document type `TD29`, tax regimes `RF20` and `RF21`), so a file valid against 1.2.2 is valid against both. The library does not accept those new codes yet: `buildInvoice` rejects `RF20` and `RF21` as tax regimes, and `parseInvoice` keeps them as written and lists them in `unsupported`.
+
+To check your own files:
 
 ```sh
 sh scripts/fetch-xsd.sh
-xmllint --noout --schema .xsd/fatturapa.xsd invoice.xml
+xmllint --noout --schema .xsd/fatturapa-1.2.4.xsd invoice.xml
 ```
 
-The schema checks structure. SDI also runs content checks: totals, VAT numbers, duplicate files. This library covers the content checks that depend only on the invoice itself; duplicate numbers and file names depend on your records.
+`buildInvoice` does not run the schema at runtime; the tests show that what it generates fits it. The schema checks structure. SDI also runs content checks: totals, VAT numbers, duplicate files. This library covers the content checks that depend only on the invoice itself; whether a VAT number exists, duplicate numbers and file names depend on records it cannot see. Passing these checks does not guarantee that SDI accepts a file.

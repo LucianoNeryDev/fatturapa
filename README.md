@@ -73,7 +73,7 @@ const { xml, fileName, totalCents } = buildInvoice({
 - **Reading.** `parseInvoice` reads received XML and `.p7m` files into the same input shape, with the declared amounts, the attachments and a list of the elements it can't represent.
 - **Helpers.** `allocateCents` splits an amount proportionally with parts that add up exactly; the identifier validators are exported too.
 
-Generated files validate against the official FatturaPA 1.2.2 schema; `npm run test:schema` checks it.
+Generated files validate against the official FatturaPA schema, versions 1.2.2 and 1.2.4 (the current one); `npm run test:schema` checks both, see [the guide](docs/guide.md#validating-against-the-official-schema).
 
 It does **not** sign or transmit invoices. Send the XML through an SDI intermediary or your own SDI channel. It is not tax advice either: the VAT rates, natures and legal references on your lines are yours to choose with your accountant.
 
@@ -99,7 +99,7 @@ It needs Node.js 20 or later and ships ES modules with type declarations.
 ```sh
 npm install
 npm test             # unit tests
-npm run test:schema  # also validates generated files against the official XSD (needs curl and xmllint)
+npm run test:schema  # also validates generated files against the official XSD 1.2.2 and 1.2.4 (needs curl and xmllint)
 npm run build
 ```
 
