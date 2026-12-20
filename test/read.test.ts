@@ -602,6 +602,30 @@ test("XInclude and other foreign elements are not processed, only listed", () =>
   assert.equal(JSON.stringify(invoice).includes("root:"), false);
 });
 
+test("a VAT identifier without IdPaese is reported, not a crash", () => {
+  const xml = buildInvoice(base).xml;
+  const withoutCountry = (block: string) => {
+    const start = xml.indexOf(`<${block}>`);
+    const at = xml.indexOf("<IdPaese>IT</IdPaese>", start);
+    return xml.slice(0, at) + xml.slice(at + "<IdPaese>IT</IdPaese>".length);
+  };
+  assert.deepEqual(issuesOf(withoutCountry("CedentePrestatore")), [
+    {
+      path: "FatturaElettronicaHeader.CedentePrestatore.DatiAnagrafici.IdFiscaleIVA.IdPaese",
+      message: "is required",
+    },
+  ]);
+  assert.deepEqual(
+    issuesOf(withoutCountry("TerzoIntermediarioOSoggettoEmittente")),
+    [
+      {
+        path: "FatturaElettronicaHeader.TerzoIntermediarioOSoggettoEmittente.DatiAnagrafici.IdFiscaleIVA.IdPaese",
+        message: "is required",
+      },
+    ],
+  );
+});
+
 test("malformed XML is reported with its line and column", () => {
   const xml = buildInvoice(base).xml.replace("</Numero>", "</Numer>");
   const lines = xml.split("\n");
