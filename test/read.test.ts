@@ -522,6 +522,86 @@ test("a DOCTYPE is rejected, so entities cannot expand", () => {
   );
 });
 
+test("hostile XML is rejected before any entity or external resource is resolved", () => {
+  const root = '<FatturaElettronica versione="FPR12">';
+  const cases: [string, RegExp][] = [
+    // Billion laughs: nested internal entities.
+    [
+      `<?xml version="1.0"?><!DOCTYPE lolz [<!ENTITY lol "lol"><!ENTITY lol2 "&lol;&lol;&lol;&lol;">]>${root}&lol2;</FatturaElettronica>`,
+      /DOCTYPE declarations are not allowed/,
+    ],
+    // XXE: an external entity naming a local file and a URL.
+    [
+      `<!DOCTYPE foo [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>${root}&xxe;</FatturaElettronica>`,
+      /DOCTYPE declarations are not allowed/,
+    ],
+    [
+      `<!DOCTYPE foo SYSTEM "http://127.0.0.1/evil.dtd">${root}</FatturaElettronica>`,
+      /DOCTYPE declarations are not allowed/,
+    ],
+    // Parameter entities, a lower-case doctype and a bare entity declaration.
+    [
+      `<!DOCTYPE foo [<!ENTITY % p SYSTEM "http://127.0.0.1/p">%p;]>${root}</FatturaElettronica>`,
+      /DOCTYPE declarations are not allowed/,
+    ],
+    [
+      `<!doctype foo>${root}</FatturaElettronica>`,
+      /unexpected markup declaration/,
+    ],
+    [
+      `${root}<!ENTITY x "y"></FatturaElettronica>`,
+      /unexpected markup declaration/,
+    ],
+    // Entities that are not declared anywhere, in text and in attributes.
+    [`${root}&xxe;</FatturaElettronica>`, /unknown entity "&xxe;"/],
+    [`<FatturaElettronica versione="&xxe;"/>`, /unknown entity "&xxe;"/],
+    // Characters XML 1.0 does not allow, raw or as references.
+    [`${root}\u0000</FatturaElettronica>`, /character U\+0000 is not allowed/],
+    [
+      `${root}a\u001bb</FatturaElettronica>`,
+      /line 1, column 39: character U\+001B is not allowed/,
+    ],
+    [
+      `<FatturaElettronica versione="FPR12\u0001"/>`,
+      /character U\+0001 is not allowed/,
+    ],
+    [`${root}\uFFFE</FatturaElettronica>`, /character U\+FFFE is not allowed/],
+    [`${root}\uD800</FatturaElettronica>`, /character U\+D800 is not allowed/],
+    [
+      `${root}&#x110000;</FatturaElettronica>`,
+      /character reference "&#x110000;" is not allowed/,
+    ],
+    [
+      `${root}&#xD800;</FatturaElettronica>`,
+      /character reference "&#xD800;" is not allowed/,
+    ],
+  ];
+  for (const [input, message] of cases) {
+    const [issue] = issuesOf(input);
+    assert.equal(issue!.path, "file", input);
+    assert.match(issue!.message, message, input);
+  }
+  // Tab, line feed, carriage return and astral characters are allowed.
+  const xml = buildInvoice(base).xml;
+  assert.doesNotThrow(() =>
+    parseInvoice(
+      xml
+        .replace("<Numero>", "<Numero>\t\r\n")
+        .replace("</Numero>", "\u{1F600}</Numero>"),
+    ),
+  );
+});
+
+test("XInclude and other foreign elements are not processed, only listed", () => {
+  const xml = buildInvoice(base).xml.replace(
+    "</FatturaElettronicaHeader>",
+    '<xi:include xmlns:xi="http://www.w3.org/2001/XInclude" href="file:///etc/passwd" parse="text"/></FatturaElettronicaHeader>',
+  );
+  const [invoice] = parseInvoice(xml).invoices;
+  assert.deepEqual(invoice!.unsupported, ["FatturaElettronicaHeader.include"]);
+  assert.equal(JSON.stringify(invoice).includes("root:"), false);
+});
+
 test("malformed XML is reported with its line and column", () => {
   const xml = buildInvoice(base).xml.replace("</Numero>", "</Numer>");
   const lines = xml.split("\n");
