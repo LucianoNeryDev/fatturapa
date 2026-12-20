@@ -1013,12 +1013,18 @@ export function buildInvoice(input: InvoiceInput): Invoice {
   let installmentAmounts: number[] = [];
   if (installments?.length) {
     const given = installments.filter((item) => item.amountCents !== undefined);
-    if (given.length === 0)
+    if (given.length === 0) {
       installmentAmounts = allocateCents(
         totals.payableCents,
         installments.map(() => 1),
       );
-    else if (given.length < installments.length)
+      // Explicit amounts must be positive, so equal ones must be too.
+      if (installmentAmounts.some((amount) => amount <= 0))
+        check.add(
+          "payment.installments",
+          `${formatCents(totals.payableCents)} EUR cannot be split into ${installments.length} instalments of at least 0.01 EUR`,
+        );
+    } else if (given.length < installments.length)
       check.add(
         "payment.installments",
         "must give amountCents on every instalment or on none",
