@@ -240,8 +240,9 @@ class Reader {
     this.issues.push({ path, message });
   }
 
-  /** Marks an element as present but not representable. */
-  flag(node: Node) {
+  /** Marks an element as present but not representable; a missing one is already an issue. */
+  flag(node: Node | undefined) {
+    if (!node) return;
     node.used = true;
     node.flagged = true;
   }
@@ -430,7 +431,7 @@ function readHeader(
   const supplierId = r.fiscalId(supplierData, "IdFiscaleIVA", true);
   // The builder writes the seller's Partita IVA as Italian.
   if (supplierId && supplierId.country !== "IT")
-    r.flag(r.child(supplierId.node, "IdPaese")!);
+    r.flag(r.child(supplierId.node, "IdPaese"));
   const seller: Seller = {
     vatNumber: supplierId?.code ?? "",
     name: "",
@@ -496,7 +497,7 @@ function readHeader(
     const id = r.fiscalId(data, "IdFiscaleIVA");
     if (!id) r.flag(thirdParty);
     else {
-      if (id.country !== "IT") r.flag(r.child(id.node, "IdPaese")!);
+      if (id.country !== "IT") r.flag(r.child(id.node, "IdPaese"));
       const fiscalCode = r.text(data, "CodiceFiscale");
       issuer = {
         vatNumber: id.code,

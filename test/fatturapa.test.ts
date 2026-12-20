@@ -1416,3 +1416,39 @@ test("amounts beyond the schema's 11 integer digits are rejected with their path
   });
   assert.match(invoice.xml, /<ImportoTotaleDocumento>99999999999\.99</);
 });
+
+test("equal instalments must each get at least one cent", () => {
+  const input: InvoiceInput = {
+    ...base,
+    lines: [{ description: "A", unitPriceCents: 1, vatRate: 22 }],
+    payment: {
+      method: "MP05",
+      installments: [
+        { dueDate: "2027-01-31" },
+        { dueDate: "2027-02-28" },
+        { dueDate: "2027-03-31" },
+      ],
+    },
+  };
+  // 0.01 EUR in three instalments used to render two of 0.00, which do not read back.
+  assert.throws(
+    () => buildInvoice(input),
+    (error: unknown) =>
+      error instanceof FatturaPAError &&
+      error.issues.length === 1 &&
+      error.issues[0]!.path === "payment.installments" &&
+      /0\.01 EUR cannot be split into 3 instalments/.test(
+        error.issues[0]!.message,
+      ),
+  );
+  const two = { ...input, lines: [{ ...input.lines[0]!, unitPriceCents: 2 }] };
+  assert.doesNotThrow(() =>
+    buildInvoice({
+      ...two,
+      payment: {
+        ...two.payment!,
+        installments: two.payment!.installments!.slice(0, 2),
+      },
+    }),
+  );
+});
