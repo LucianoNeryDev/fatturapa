@@ -231,6 +231,15 @@ test("document adjustments are spread over the rates and add up to the adjustmen
       lines,
       fc.array(adjustment, { minLength: 1, maxLength: 3 }),
       (items, adjustments) => {
+        // Discounts larger than the invoice leave no positive amount for a percentage: the
+        // library then applies the percentage to the absolute value, which this oracle skips.
+        const linesCents = computeTotals({ lines: items }).taxableCents;
+        fc.pre(
+          adjustments.reduce(
+            (n, a) => n - (a.kind !== "surcharge" ? (a.amountCents ?? 0) : 0),
+            linesCents,
+          ) > 0,
+        );
         const totals = computeTotals({ lines: items, adjustments });
         let running = totals.lines.reduce((n, l) => n + l.lineTotalCents, 0);
         adjustments.forEach((adjustment, index) => {
@@ -406,6 +415,8 @@ test("virtual stamp duty is due exactly when VAT-free amounts exceed €77.47", 
 test("equal instalments add up to the amount payable and differ by at most a cent", () => {
   fc.assert(
     fc.property(lines, fc.integer({ min: 2, max: 12 }), (items, count) => {
+      // Each instalment needs at least a cent.
+      fc.pre(computeTotals({ lines: items }).payableCents >= count);
       const invoice = buildInvoice({
         ...base,
         lines: items,
@@ -481,6 +492,15 @@ const invoice: fc.Arbitrary<InvoiceInput> = fc
           : { dueDate: "2026-11-19" }),
       },
     }),
+  )
+  // A document adjustment needs a positive amount to apply to (lines can round to 0 cents),
+  // and each instalment at least a cent.
+  .filter(
+    (input: InvoiceInput) =>
+      (!input.adjustments?.length ||
+        computeTotals(input).lines.some((l) => l.lineTotalCents > 0)) &&
+      computeTotals(input).payableCents >=
+        (input.payment?.installments?.length ?? 0),
   );
 
 test("generated XML passes SDI's consistency rules and reads back to the same file", () => {
