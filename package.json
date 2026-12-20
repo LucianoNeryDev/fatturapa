@@ -13,24 +13,33 @@
   "keywords": [
     "fatturapa",
     "fattura elettronica",
+    "fattura-elettronica",
     "e-invoice",
+    "e-invoicing",
     "sdi",
+    "sistema di interscambio",
+    "fpr12",
+    "fpa12",
+    "p7m",
     "italy",
     "xml",
-    "invoice"
+    "invoice",
+    "typescript"
   ],
   "type": "module",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
-    "src"
+    "src",
+    "CHANGELOG.md"
   ],
   "sideEffects": false,
   "engines": {

@@ -1,6 +1,8 @@
 # fatturapa-pdf
 
-Render the PDF courtesy copy (copia di cortesia) of an Italian electronic invoice built with [`@lucianonerydev/fatturapa`](https://github.com/LucianoNeryDev/fatturapa#readme). It validates the invoice with the core library, so the PDF shows exactly the data and totals of the XML file you send to SDI. No dependencies besides the core: the PDF writer is part of the package, and it runs in Node.js and in the browser.
+Render the PDF courtesy copy (copia di cortesia) of an Italian electronic invoice built with [`@lucianonerydev/fatturapa`](https://github.com/LucianoNeryDev/fatturapa#readme). It validates the invoice with the core library, so the PDF shows exactly the data and totals of the XML file you send to SDI. No dependencies besides the core: the PDF writer is part of the package, and it uses no Node.js APIs. A browser bundle built with esbuild rendered a PDF in headless Chrome 153; browsers are not part of CI.
+
+> Not published on npm yet: the first release is planned together with `@lucianonerydev/fatturapa` 0.2.0.
 
 ```ts
 import { writeFileSync } from "node:fs";
@@ -16,7 +18,7 @@ writeFileSync("fattura-1-A.pdf", pdf);
 npm install @lucianonerydev/fatturapa @lucianonerydev/fatturapa-pdf
 ```
 
-The core library is a peer dependency (`^0.2.0`). The package needs Node.js 20 or later, or any modern browser, and ships ES modules with type declarations.
+The core library is a peer dependency (`^0.2.0`). The package needs Node.js 20 or later and ships ES modules with type declarations.
 
 ## API
 
