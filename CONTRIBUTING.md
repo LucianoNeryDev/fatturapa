@@ -28,6 +28,8 @@ npm run format:check   # npm run format fixes the formatting
 npm run test:schema    # validates generated files against the official XSD (needs curl and xmllint)
 ```
 
+`npm test` includes property-based tests (`test/properties.test.ts`, with fast-check): they generate random invoices and check the amounts against exact arithmetic, and feed the reader random and corrupted files. A failure prints the seed and the smallest failing input; pass the seed to `fc.assert(..., { seed })` to reproduce it. `npm run typecheck` checks the tests as well as the sources.
+
 ## Documentation
 
 Document user-visible changes in the same pull request:
