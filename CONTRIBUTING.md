@@ -19,7 +19,7 @@ npm ci
 
 ## Checks
 
-Run these before you commit. CI runs them on Node 20, 22 and 24.
+Run these before you commit. CI runs them on Node 20, 22, 24 and 26, with `npm audit --audit-level=high` and `npm pack --dry-run`, for this package and `packages/pdf`. The workflow lives in `.forgejo/workflows/ci.yml` (Forgejo, canonical) and `.github/workflows/ci.yml` (GitHub mirror); keep the two in step.
 
 ```sh
 npm run typecheck
