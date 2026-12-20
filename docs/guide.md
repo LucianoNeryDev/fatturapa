@@ -408,8 +408,6 @@ for (const { input, declared, attachments, unsupported } of invoices) {
 - **XML.** Bytes are decoded with their byte order mark, or with the `encoding` of the XML declaration (UTF-8 by default; ISO-8859-1 and windows-1252 are decoded with the platform's `TextDecoder`). Namespace prefixes (`p:`, `ns2:`, `ns3:` or none) are ignored.
 - **Signed files (`.p7m`).** CAdES-BES envelopes are unwrapped to the signed XML: DER or BER, with indefinite lengths and segmented content, and also as base64 text, as some channels deliver them. **The signature is not verified**: neither the signer, the certificate chain nor the integrity of the content is checked. If you need that assurance, verify the file with a signature tool first. SDI checks the signature of the signed files it accepts. An enveloped XAdES `ds:Signature` is skipped, also unverified.
 
-The parser has no dependencies and runs in browsers. It rejects any `DOCTYPE`, so no entity is expanded and no external resource is loaded, and it rejects elements nested deeper than 100 levels.
-
 The result has the file's `format` (`FPR12` or `FPA12`) and one entry in `invoices` per `FatturaElettronicaBody`: a batch (lotto) holds several invoices with one header. Each has:
 
 | Field         | Description                                                                                                                                                                                                                   |
@@ -442,6 +440,17 @@ An empty `unsupported` means `buildInvoice(input)` writes the same elements with
 - the file is not XML, not well-formed XML (the message gives the line and column), has a `DOCTYPE`, or is a `.p7m` without readable signed content (e.g. a detached signature)
 - the root element is not `FatturaElettronica`, or its `versione` is not `FPR12` or `FPA12` (simplified invoices, `FSM10`, are not supported)
 - a required element is missing, or an amount, rate or line number cannot be parsed
+
+### Untrusted files
+
+The parser has no dependencies and runs in browsers. It is written for files from unknown senders:
+
+- It rejects any `DOCTYPE` and any other markup declaration, so no entity is declared or expanded (no billion laughs) and no external resource is loaded (no XXE). Only the five predefined entities and numeric character references are decoded.
+- It rejects characters XML 1.0 does not allow (C0 controls other than tab and line breaks, U+FFFE, U+FFFF, unpaired surrogates), raw or as references.
+- It rejects elements nested deeper than 100 levels. `.p7m` envelopes are walked to at most 32 ASN.1 levels and 3 nested signatures.
+- XInclude and other foreign elements are not processed: they are listed in `unsupported`.
+
+Parsing takes time and memory in proportion to the input, with no size limit of its own. Measured on an AMD Ryzen 7 5825U with Node.js 26.8 (median of 5 runs, `parseInvoice` on a string): a generated 9,999-line invoice of 3.4 MB takes about 0.23 s and grows the heap by up to 61 MB; a hostile 5 MB file of 1.25 million empty elements, or of 200,000 empty invoice bodies, takes about 3 s and grows the heap by about 0.5 GB before it is rejected. When you accept files from the network, cap their size before calling `parseInvoice` and keep the call off the thread that serves requests, for example in a worker.
 
 ## Validating against the official schema
 

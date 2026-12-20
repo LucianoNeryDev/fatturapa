@@ -2,7 +2,8 @@
  * A minimal, non-validating XML parser for FatturaPA files: elements, attributes, text, CDATA,
  * comments, processing instructions and the XML declaration. Only the five predefined entities
  * and numeric character references are expanded. Any DOCTYPE is rejected, so there is no entity
- * expansion and no external entity resolution (no XXE, no billion laughs).
+ * expansion and no external entity resolution (no XXE, no billion laughs). Characters XML 1.0
+ * does not allow are rejected, raw or as references.
  */
 
 /** An element, with namespace prefixes stripped from its name and attribute names. */
@@ -30,6 +31,12 @@ export class XmlSyntaxError extends Error {
 
 const namePattern = /[A-Za-z_:À-￿][-A-Za-z0-9_.:·À-￿]*/y;
 const whitespacePattern = /[ \t\r\n]*/y;
+/**
+ * Characters XML 1.0 does not allow (outside its Char production): C0 controls other than
+ * tab, line feed and carriage return, U+FFFE, U+FFFF and unpaired surrogates.
+ */
+const illegalCharacter =
+  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 const predefined: Record<string, string> = {
   amp: "&",
   lt: "<",
@@ -81,6 +88,17 @@ export function parseXml(source: string, maxDepth = 100): XmlElement {
     }
     throw new XmlSyntaxError(reason, line, at - lineStart + 1);
   };
+
+  const illegal = source.search(illegalCharacter);
+  if (illegal !== -1)
+    fail(
+      `character U+${source
+        .charCodeAt(illegal)
+        .toString(16)
+        .toUpperCase()
+        .padStart(4, "0")} is not allowed in XML`,
+      illegal,
+    );
 
   const readName = (what: string): string => {
     namePattern.lastIndex = pos;
