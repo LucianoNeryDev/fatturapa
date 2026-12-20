@@ -1343,3 +1343,76 @@ test(
     }
   },
 );
+
+test("amounts beyond the schema's 11 integer digits are rejected with their paths", () => {
+  // 99,999,999,999.99 EUR is the largest amount the FatturaPA schema holds.
+  const largest = 9_999_999_999_999;
+  assert.deepEqual(
+    issues({
+      ...base,
+      lines: [
+        {
+          description: "A",
+          unitPriceCents: largest + 1,
+          vatRate: 22,
+          adjustments: [{ amountCents: largest + 1 }],
+        },
+      ],
+      adjustments: [{ amountCents: largest + 1 }],
+      pensionFunds: [
+        { type: "TC22", rate: 4, vatRate: 22, taxableCents: largest + 1 },
+      ],
+      payment: {
+        method: "MP05",
+        installments: [
+          { dueDate: "2026-12-31", amountCents: largest + 1 },
+          { dueDate: "2027-01-31", amountCents: 1 },
+        ],
+      },
+    }),
+    [
+      "adjustments[0].amountCents",
+      "lines[0].unitPriceCents",
+      "lines[0].adjustments[0].amountCents",
+      "pensionFunds[0].taxableCents",
+      "payment.installments[0].amountCents",
+    ],
+  );
+  // Each line fits, but their total does not.
+  const line = {
+    description: "A",
+    unitPriceCents: largest,
+    vatRate: 0,
+    nature: "N4" as const,
+  };
+  assert.deepEqual(
+    issues({ ...base, lines: [line, line], payment: undefined }),
+    ["lines"],
+  );
+  // A line total beyond 2^53 cents would lose precision and render in exponent notation.
+  assert.deepEqual(
+    issues({
+      ...base,
+      lines: [
+        {
+          description: "A",
+          unitPriceCents: largest,
+          quantity: "999999999999",
+          vatRate: 22,
+        },
+      ],
+      payment: undefined,
+    }),
+    ["lines[0]"],
+  );
+  // The largest amount itself is accepted, and the VAT keeps the total within the limit.
+  const invoice = buildInvoice({
+    ...base,
+    lines: [
+      { description: "A", unitPriceCents: largest, vatRate: 0, nature: "N4" },
+    ],
+    payment: undefined,
+    stampDuty: false,
+  });
+  assert.match(invoice.xml, /<ImportoTotaleDocumento>99999999999\.99</);
+});

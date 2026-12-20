@@ -163,6 +163,8 @@ The result carries:
 
 `computeTotals({ lines, stampDuty, adjustments, pensionFunds, withholdings, vatExigibility })` returns the same totals without validating or rendering. Use it to show totals before issuing. An invoice (`TD01`) cannot have a negative total; issue a credit note instead.
 
+The schema holds amounts of at most 11 integer digits (99,999,999,999.99 EUR). `buildInvoice` reports a price, discount, instalment or pension fund base above that at its input path, a line whose total exceeds it at `lines[i]`, and totals that exceed it at `lines`. `computeTotals` does not validate, so its results are exact only while every amount stays below 2^53 cents.
+
 ### Discounts and surcharges
 
 Each line takes `adjustments`, applied to the unit price in the order given:
