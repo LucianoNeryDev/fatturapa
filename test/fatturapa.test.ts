@@ -84,6 +84,18 @@ test("totals round each line and the VAT once per rate, as SDI recomputes them",
   assert.equal(totals.totalCents, 50 + 5 + 2113 + 85);
 });
 
+test("numeric quantities below 1e-6 render without exponent notation", () => {
+  const invoice = buildInvoice({
+    ...base,
+    lines: [{ ...base.lines[0]!, quantity: 0.0000001 }],
+  });
+  assert.match(invoice.xml, /<Quantita>0\.0000001<\/Quantita>/);
+  assert.deepEqual(
+    issues({ ...base, lines: [{ ...base.lines[0]!, quantity: 1e-9 }] }),
+    ["lines[0].quantity"],
+  );
+});
+
 test("the invoice renders FPR12 XML with a third-party issuer, payment and SDI file name", () => {
   const invoice = buildInvoice({
     ...base,
