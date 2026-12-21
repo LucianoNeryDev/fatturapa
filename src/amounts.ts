@@ -9,7 +9,16 @@ export function divideRounded(numerator: bigint, denominator: bigint): bigint {
 
 /** Parses a decimal quantity into 8-decimal fixed point, or returns undefined when invalid. */
 export function parseQuantity(value: number | string): bigint | undefined {
-  const text = typeof value === "number" ? String(value) : value.trim();
+  const text =
+    typeof value === "number"
+      ? Number.isFinite(value)
+        ? /e/i.test(String(value))
+          ? Number(value.toFixed(8)) === value
+            ? value.toFixed(8)
+            : ""
+          : String(value)
+        : ""
+      : value.trim();
   const match = /^(\d{1,12})(?:\.(\d{1,8}))?$/.exec(text);
   if (!match) return;
   const scaled =
