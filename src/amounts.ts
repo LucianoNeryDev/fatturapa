@@ -12,7 +12,11 @@ export function parseQuantity(value: number | string): bigint | undefined {
   const text =
     typeof value === "number"
       ? Number.isFinite(value)
-        ? value.toFixed(8)
+        ? /e/i.test(String(value))
+          ? Number(value.toFixed(8)) === value
+            ? value.toFixed(8)
+            : ""
+          : String(value)
         : ""
       : value.trim();
   const match = /^(\d{1,12})(?:\.(\d{1,8}))?$/.exec(text);
