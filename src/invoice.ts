@@ -754,6 +754,8 @@ export function buildInvoice(input: InvoiceInput): Invoice {
       );
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyer.pec) || buyer.pec.length > 256)
       check.add("buyer.pec", "is not a valid email address");
+    else if (/^sdi[_a-z0-9-]*@pec\.fatturapa\.it$/i.test(buyer.pec))
+      check.add("buyer.pec", "cannot be an SDI mailbox address");
   }
 
   let issuerName: string | undefined;

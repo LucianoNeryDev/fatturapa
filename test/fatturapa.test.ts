@@ -504,6 +504,27 @@ test("public administration invoices render FPA12 with the office code and refer
   );
 });
 
+test("a buyer's PEC cannot be an SDI mailbox address (SDI error 00330)", () => {
+  assert.deepEqual(
+    issues({
+      ...base,
+      buyer: { ...base.buyer, pec: "sdi_01@pec.fatturapa.it" },
+    }),
+    ["buyer.pec"],
+  );
+  assert.deepEqual(
+    issues({
+      ...base,
+      buyer: { ...base.buyer, pec: "SDI-01@pec.fatturapa.it" },
+    }),
+    ["buyer.pec"],
+  );
+  assert.deepEqual(
+    issues({ ...base, buyer: { ...base.buyer, pec: "x@pec.it" } }),
+    [],
+  );
+});
+
 test("FPA12 needs an Italian buyer with a 6-character office code and no PEC", () => {
   const buyer = publicAdministration.buyer;
   assert.deepEqual(
