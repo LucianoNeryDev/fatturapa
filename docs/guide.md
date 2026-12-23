@@ -22,29 +22,29 @@ All amounts are integer euro cents (`2490` is €24.90). Quantities and percenta
 
 ### `InvoiceInput`
 
-| Field                | Required   | Description                                                                                                                          |
-| -------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `format`             |            | `FPR12` (default) for businesses and consumers, `FPA12` for [public administrations](#public-administration-fpa12).                  |
-| `type`               |            | `TD01` invoice (default), `TD04` credit note, `TD05` debit note, `TD24` deferred invoice.                                            |
-| `number`             | yes        | Invoice number, up to 20 ASCII characters with at least one digit, e.g. `12/A`.                                                      |
-| `date`               | yes        | Issue date, `YYYY-MM-DD`.                                                                                                            |
-| `seller`             | yes        | The supplier (`CedentePrestatore`), see [Seller](#seller).                                                                           |
-| `buyer`              | yes        | The customer (`CessionarioCommittente`), see [Buyer](#buyer).                                                                        |
-| `issuer`             |            | A third party issuing on the seller's behalf, see [Third-party issuer](#third-party-issuer).                                         |
-| `transmitter`        | yes        | Who sends the file to SDI, see [Transmitter and file name](#transmitter-and-file-name).                                              |
-| `lines`              | yes        | 1 to 9999 lines, see [Line](#line).                                                                                                  |
-| `adjustments`        |            | Discounts and surcharges on the whole invoice, see [Discounts and surcharges](#discounts-and-surcharges).                            |
-| `pensionFunds`       |            | Pension fund contributions (`DatiCassaPrevidenziale`), see [Withholding tax and pension funds](#withholding-tax-and-pension-funds).  |
-| `withholdings`       |            | Withholding taxes and contributions (`DatiRitenuta`), see [Withholding tax and pension funds](#withholding-tax-and-pension-funds).   |
-| `vatExigibility`     |            | `I` immediate (default), `D` deferred, `S` split payment: the buyer pays the VAT to the Treasury, so the amount payable excludes it. |
-| `description`        |            | Free text (`Causale`), split into 200-character elements at word boundaries.                                                         |
-| `orderReference`     |            | The buyer's purchase orders (`DatiOrdineAcquisto`), see [Document references](#document-references).                                 |
-| `contractReference`  |            | Contracts (`DatiContratto`), see [Document references](#document-references).                                                        |
-| `agreementReference` |            | Framework agreements, convenzioni (`DatiConvenzione`), see [Document references](#document-references).                              |
-| `receiptReference`   |            | Receipts of the goods or services (`DatiRicezione`), see [Document references](#document-references).                                |
-| `linkedInvoices`     | TD04, TD05 | `[{ number, date }]`: the invoices a credit or debit note corrects (`DatiFattureCollegate`).                                         |
-| `payment`            |            | See [Payment](#payment).                                                                                                             |
-| `stampDuty`          |            | `"auto"` (default), `true` or `false`. See [Stamp duty](#stamp-duty).                                                                |
+| Field                | Required   | Description                                                                                                                                                                           |
+| -------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `format`             |            | `FPR12` (default) for businesses and consumers, `FPA12` for [public administrations](#public-administration-fpa12).                                                                   |
+| `type`               |            | `TD01` invoice (default), `TD04` credit note, `TD05` debit note, `TD24` deferred invoice; any other value is reported at `type`.                                                      |
+| `number`             | yes        | Invoice number, up to 20 ASCII characters with at least one digit, e.g. `12/A`.                                                                                                       |
+| `date`               | yes        | Issue date, `YYYY-MM-DD`.                                                                                                                                                             |
+| `seller`             | yes        | The supplier (`CedentePrestatore`), see [Seller](#seller).                                                                                                                            |
+| `buyer`              | yes        | The customer (`CessionarioCommittente`), see [Buyer](#buyer).                                                                                                                         |
+| `issuer`             |            | A third party issuing on the seller's behalf, see [Third-party issuer](#third-party-issuer).                                                                                          |
+| `transmitter`        | yes        | Who sends the file to SDI, see [Transmitter and file name](#transmitter-and-file-name).                                                                                               |
+| `lines`              | yes        | 1 to 9999 lines, see [Line](#line).                                                                                                                                                   |
+| `adjustments`        |            | Discounts and surcharges on the whole invoice, see [Discounts and surcharges](#discounts-and-surcharges).                                                                             |
+| `pensionFunds`       |            | Pension fund contributions (`DatiCassaPrevidenziale`), see [Withholding tax and pension funds](#withholding-tax-and-pension-funds).                                                   |
+| `withholdings`       |            | Withholding taxes and contributions (`DatiRitenuta`), see [Withholding tax and pension funds](#withholding-tax-and-pension-funds).                                                    |
+| `vatExigibility`     |            | `I` immediate (default), `D` deferred, `S` split payment: the buyer pays the VAT to the Treasury, so the amount payable excludes it; any other value is reported at `vatExigibility`. |
+| `description`        |            | Free text (`Causale`), split into 200-character elements at word boundaries.                                                                                                          |
+| `orderReference`     |            | The buyer's purchase orders (`DatiOrdineAcquisto`), see [Document references](#document-references).                                                                                  |
+| `contractReference`  |            | Contracts (`DatiContratto`), see [Document references](#document-references).                                                                                                         |
+| `agreementReference` |            | Framework agreements, convenzioni (`DatiConvenzione`), see [Document references](#document-references).                                                                               |
+| `receiptReference`   |            | Receipts of the goods or services (`DatiRicezione`), see [Document references](#document-references).                                                                                 |
+| `linkedInvoices`     | TD04, TD05 | `[{ number, date }]`: the invoices a credit or debit note corrects (`DatiFattureCollegate`).                                                                                          |
+| `payment`            |            | See [Payment](#payment).                                                                                                                                                              |
+| `stampDuty`          |            | `"auto"` (default), `true` or `false`. See [Stamp duty](#stamp-duty).                                                                                                                 |
 
 ### Seller
 

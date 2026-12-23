@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `type` must be `TD01`, `TD04`, `TD05` or `TD24`, and `vatExigibility` `I`, `D` or `S`: any other value (for example from a JS caller) is reported at `type` or `vatExigibility` instead of rendering XML SDI refuses. New exported lists `documentTypes` and `exigibilities` hold the codes.
+- The issue `date` is required, and so is each `linkedInvoices[i].date`: a missing one is reported at `date` / `linkedInvoices[i].date` instead of rendering XML without `<Data>`, which the FatturaPA schema rejects.
 - A buyer's PEC cannot be an SDI mailbox address (`sdi...@pec.fatturapa.it`): it is now reported at `buyer.pec`, as SDI refuses it with error 00330.
 - Equal instalments must each get at least 0.01 EUR: an amount payable smaller than the number of instalments is reported at `payment.installments`. It used to render instalments of 0.00, which `parseInvoice` read back as explicit amounts that `buildInvoice` then rejected.
 - `parseInvoice` threw a `TypeError` instead of a `FatturaPAError` when the seller's or the third-party issuer's `IdFiscaleIVA` had no `IdPaese`; it now reports the missing element. Found by the new property-based tests (fast-check, a development dependency only), which check totals, VAT, withholdings, pension funds, stamp duty and instalments against exact arithmetic and the reader against random and corrupted input.

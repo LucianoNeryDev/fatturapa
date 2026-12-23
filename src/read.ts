@@ -10,7 +10,6 @@ import type {
   Address,
   Buyer,
   DocumentReference,
-  DocumentType,
   Installment,
   InvoiceInput,
   InvoiceLine,
@@ -30,6 +29,7 @@ import type {
   WithholdingType,
 } from "./types.js";
 import {
+  documentTypes,
   natures,
   paymentMethods,
   paymentReasons,
@@ -139,7 +139,6 @@ const repeatable = new Set([
   "Allegati",
 ]);
 
-const documentTypes: readonly DocumentType[] = ["TD01", "TD04", "TD05", "TD24"];
 const lineKinds = Object.fromEntries(
   Object.entries(lineKindCodes).map(([kind, code]) => [code, kind]),
 ) as Record<string, InvoiceLine["kind"]>;

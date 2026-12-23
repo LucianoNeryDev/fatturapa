@@ -1,13 +1,14 @@
 /** FatturaPA document types supported by this module (Allegato A, TipoDocumento). */
-export type DocumentType =
-  /** Invoice. */
-  | "TD01"
-  /** Credit note. */
-  | "TD04"
-  /** Debit note. */
-  | "TD05"
-  /** Deferred invoice (art. 21, comma 4, lett. a, DPR 633/72). */
-  | "TD24";
+export const documentTypes = ["TD01", "TD04", "TD05", "TD24"] as const;
+/**
+ * Invoice (`TD01`), credit note (`TD04`), debit note (`TD05`) or deferred invoice
+ * (`TD24`, art. 21, comma 4, lett. a, DPR 633/72).
+ */
+export type DocumentType = (typeof documentTypes)[number];
+
+/** FatturaPA VAT exigibility values (EsigibilitaIVA): immediate, deferred or split payment. */
+export const exigibilities = ["I", "D", "S"] as const;
+export type VatExigibility = (typeof exigibilities)[number];
 
 /**
  * FatturaPA transmission format: FPR12 for businesses and consumers, FPA12 for public
@@ -439,7 +440,7 @@ export interface InvoiceInput {
    * VAT exigibility: immediate (default), deferred or split payment. With split payment the
    * buyer pays the VAT to the Treasury, so the payable amount excludes it.
    */
-  vatExigibility?: "I" | "D" | "S";
+  vatExigibility?: VatExigibility;
   /** Free text (Causale), split into 200-character elements. */
   description?: string;
   /** Buyer's purchase orders this invoice refers to (DatiOrdineAcquisto). */
