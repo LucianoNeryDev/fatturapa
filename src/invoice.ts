@@ -29,6 +29,8 @@ import type {
   VatSummary,
 } from "./types.js";
 import {
+  documentTypes,
+  exigibilities,
   natures,
   paymentMethods,
   paymentReasons,
@@ -95,8 +97,11 @@ class Checker {
       ? undefined
       : this.text(path, value, max, ascii);
   }
-  date(path: string, value: string | undefined) {
-    if (value === undefined) return;
+  date(path: string, value: string | undefined, required = false) {
+    if (value === undefined) {
+      if (required) this.add(path, "is required");
+      return;
+    }
     const parsed = new Date(`${value}T00:00:00Z`);
     if (
       !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
@@ -630,12 +635,19 @@ export function buildInvoice(input: InvoiceInput): Invoice {
   const publicAdministration = format === "FPA12";
   if (format !== "FPR12" && !publicAdministration)
     check.add("format", 'must be "FPR12" or "FPA12"');
+  if (!documentTypes.includes(type))
+    check.add("type", "must be one of TD01, TD04, TD05, TD24");
+  if (
+    input.vatExigibility !== undefined &&
+    !exigibilities.includes(input.vatExigibility)
+  )
+    check.add("vatExigibility", 'must be "I", "D" or "S"');
   const { seller, buyer, issuer, transmitter } = input;
 
   const number = check.text("number", input.number, 20, true);
   if (number && !/\d/.test(number))
     check.add("number", "must contain at least one digit");
-  check.date("date", input.date);
+  check.date("date", input.date, true);
 
   if (!/^[A-Za-z0-9]{1,5}$/.test(transmitter.sequence))
     check.add("transmitter.sequence", "must be 1-5 letters or digits");
@@ -862,7 +874,7 @@ export function buildInvoice(input: InvoiceInput): Invoice {
   if ((type === "TD04" || type === "TD05") && !input.linkedInvoices?.length)
     check.add("linkedInvoices", "must reference the corrected invoice");
   const linkedInvoices = (input.linkedInvoices ?? []).map((linked, index) => {
-    check.date(`linkedInvoices[${index}].date`, linked.date);
+    check.date(`linkedInvoices[${index}].date`, linked.date, true);
     return {
       number: check.text(
         `linkedInvoices[${index}].number`,

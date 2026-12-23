@@ -13,6 +13,7 @@ import {
   isValidIban,
   isValidRecipientCode,
   isValidVatNumber,
+  type DocumentType,
   type InvoiceInput,
   type Payment,
   type PaymentMethod,
@@ -191,6 +192,52 @@ test("flat-rate sellers charge no VAT and pay stamp duty above €77.47", () => 
     invoice.xml,
     /<Natura>N2.2<\/Natura>\s*<ImponibileImporto>77.48<\/ImponibileImporto>\s*<Imposta>0.00<\/Imposta>\s*<RiferimentoNormativo>/,
   );
+});
+
+test("document type must be a supported FatturaPA code", () => {
+  assert.deepEqual(issues({ ...base, type: "TD99" as DocumentType }), ["type"]);
+  assert.deepEqual(issues({ ...base, type: "td01" as DocumentType }), ["type"]);
+  const creditNote = buildInvoice({
+    ...base,
+    type: "TD04",
+    number: "2/MZ",
+    linkedInvoices: [{ number: "1/MZ", date: "2026-10-20" }],
+  });
+  assert.match(creditNote.xml, /<TipoDocumento>TD04<\/TipoDocumento>/);
+});
+
+test("the issue date is required even when the caller omits it", () => {
+  assert.deepEqual(issues({ ...base, date: undefined as unknown as string }), [
+    "date",
+  ]);
+  assert.deepEqual(
+    issues({
+      ...base,
+      type: "TD04",
+      linkedInvoices: [
+        { number: "1/MZ" } as unknown as { number: string; date: string },
+      ],
+    }),
+    ["linkedInvoices[0].date"],
+  );
+  assert.throws(
+    () => buildInvoice({ ...base, date: undefined as unknown as string }),
+    FatturaPAError,
+  );
+});
+
+test("VAT exigibility must be I, D or S", () => {
+  assert.deepEqual(
+    issues({
+      ...base,
+      vatExigibility: "X" as InvoiceInput["vatExigibility"],
+    }),
+    ["vatExigibility"],
+  );
+  const deferred = buildInvoice({ ...base, vatExigibility: "D" });
+  assert.match(deferred.xml, /<EsigibilitaIVA>D<\/EsigibilitaIVA>/);
+  const split = buildInvoice({ ...base, vatExigibility: "S" });
+  assert.match(split.xml, /<EsigibilitaIVA>S<\/EsigibilitaIVA>/);
 });
 
 test("credit notes must reference the invoice they correct", () => {
