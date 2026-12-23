@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A buyer's PEC cannot be an SDI mailbox address (`sdi...@pec.fatturapa.it`): it is now reported at `buyer.pec`, as SDI refuses it with error 00330.
 - Equal instalments must each get at least 0.01 EUR: an amount payable smaller than the number of instalments is reported at `payment.installments`. It used to render instalments of 0.00, which `parseInvoice` read back as explicit amounts that `buildInvoice` then rejected.
 - `parseInvoice` threw a `TypeError` instead of a `FatturaPAError` when the seller's or the third-party issuer's `IdFiscaleIVA` had no `IdPaese`; it now reports the missing element. Found by the new property-based tests (fast-check, a development dependency only), which check totals, VAT, withholdings, pension funds, stamp duty and instalments against exact arithmetic and the reader against random and corrupted input.
 - The XML reader rejects characters XML 1.0 does not allow (raw C0 controls such as U+0000, U+FFFE, U+FFFF, unpaired surrogates); they used to pass through into the parsed fields. Tests cover entity expansion, external entities, parameter entities and XInclude. The guide documents the reader's limits and measured cost on hostile input.
