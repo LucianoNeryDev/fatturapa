@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2026-12-25
 
 - `type` must be `TD01`, `TD04`, `TD05` or `TD24`, and `vatExigibility` `I`, `D` or `S`: any other value (for example from a JS caller) is reported at `type` or `vatExigibility` instead of rendering XML SDI refuses. New exported lists `documentTypes` and `exigibilities` hold the codes.
 - The issue `date` is required, and so is each `linkedInvoices[i].date`: a missing one is reported at `date` / `linkedInvoices[i].date` instead of rendering XML without `<Data>`, which the FatturaPA schema rejects.
