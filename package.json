@@ -1,7 +1,7 @@
 {
   "name": "@lucianonerydev/fatturapa",
-  "version": "0.1.1",
-  "description": "Build and validate Italian electronic invoices (FatturaPA FPR12) from integer cents, with SDI-consistent totals. Zero dependencies.",
+  "version": "0.2.0",
+  "description": "Build, validate and read Italian electronic invoices (FatturaPA FPR12 and FPA12) from integer cents, with SDI-consistent totals. Zero dependencies.",
   "license": "MIT",
   "author": "Luciano Nery <luciano@lucianonery.dev> (https://lucianonery.dev)",
   "homepage": "https://github.com/LucianoNeryDev/fatturapa#readme",
@@ -13,24 +13,33 @@
   "keywords": [
     "fatturapa",
     "fattura elettronica",
+    "fattura-elettronica",
     "e-invoice",
+    "e-invoicing",
     "sdi",
+    "sistema di interscambio",
+    "fpr12",
+    "fpa12",
+    "p7m",
     "italy",
     "xml",
-    "invoice"
+    "invoice",
+    "typescript"
   ],
   "type": "module",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
-    "src"
+    "src",
+    "CHANGELOG.md"
   ],
   "sideEffects": false,
   "engines": {
@@ -39,15 +48,16 @@
   "scripts": {
     "build": "tsc",
     "prepare": "tsc",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p test/tsconfig.json",
     "test": "tsx --test test/*.test.ts",
-    "test:schema": "sh scripts/fetch-xsd.sh && FATTURAPA_XSD=.xsd/fatturapa.xsd tsx --test test/*.test.ts",
-    "format": "prettier --write src test docs *.md package.json tsconfig.json",
-    "format:check": "prettier --check src test docs *.md package.json tsconfig.json",
+    "test:schema": "sh scripts/fetch-xsd.sh && FATTURAPA_XSD=.xsd/fatturapa.xsd tsx --test test/*.test.ts && FATTURAPA_XSD=.xsd/fatturapa-1.2.4.xsd tsx --test test/*.test.ts",
+    "format": "prettier --write src test docs examples *.md package.json tsconfig.json",
+    "format:check": "prettier --check src test docs examples *.md package.json tsconfig.json",
     "prepublishOnly": "npm run typecheck && npm test"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "fast-check": "^4.11.1",
     "prettier": "^3.6.0",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0"

@@ -1,13 +1,20 @@
 /** FatturaPA document types supported by this module (Allegato A, TipoDocumento). */
-export type DocumentType =
-  /** Invoice. */
-  | "TD01"
-  /** Credit note. */
-  | "TD04"
-  /** Debit note. */
-  | "TD05"
-  /** Deferred invoice (art. 21, comma 4, lett. a, DPR 633/72). */
-  | "TD24";
+export const documentTypes = ["TD01", "TD04", "TD05", "TD24"] as const;
+/**
+ * Invoice (`TD01`), credit note (`TD04`), debit note (`TD05`) or deferred invoice
+ * (`TD24`, art. 21, comma 4, lett. a, DPR 633/72).
+ */
+export type DocumentType = (typeof documentTypes)[number];
+
+/** FatturaPA VAT exigibility values (EsigibilitaIVA): immediate, deferred or split payment. */
+export const exigibilities = ["I", "D", "S"] as const;
+export type VatExigibility = (typeof exigibilities)[number];
+
+/**
+ * FatturaPA transmission format: FPR12 for businesses and consumers, FPA12 for public
+ * administrations.
+ */
+export type TransmissionFormat = "FPR12" | "FPA12";
 
 export const taxRegimes = [
   "RF01",
@@ -86,6 +93,87 @@ export const paymentMethods = [
 /** ModalitaPagamento: MP05 is a bank transfer (bonifico). */
 export type PaymentMethod = (typeof paymentMethods)[number];
 
+export const withholdingTypes = [
+  "RT01",
+  "RT02",
+  "RT03",
+  "RT04",
+  "RT05",
+  "RT06",
+] as const;
+/**
+ * TipoRitenuta: RT01 withholding on individuals, RT02 on companies, RT03 INPS contribution,
+ * RT04 ENASARCO contribution, RT05 ENPAM contribution, RT06 other social security contribution.
+ */
+export type WithholdingType = (typeof withholdingTypes)[number];
+
+export const paymentReasons = [
+  "A",
+  "B",
+  "C",
+  "D",
+  "E",
+  "G",
+  "H",
+  "I",
+  "L",
+  "L1",
+  "M",
+  "M1",
+  "M2",
+  "N",
+  "O",
+  "O1",
+  "P",
+  "Q",
+  "R",
+  "S",
+  "T",
+  "U",
+  "V",
+  "V1",
+  "W",
+  "X",
+  "Y",
+  "Z",
+  "ZO",
+] as const;
+/**
+ * CausalePagamento: the reason code of the payment in the withholding agent's return (modello
+ * 770). A is professional work, Q and R are sales agents' commissions.
+ */
+export type PaymentReason = (typeof paymentReasons)[number];
+
+export const pensionFundTypes = [
+  "TC01",
+  "TC02",
+  "TC03",
+  "TC04",
+  "TC05",
+  "TC06",
+  "TC07",
+  "TC08",
+  "TC09",
+  "TC10",
+  "TC11",
+  "TC12",
+  "TC13",
+  "TC14",
+  "TC15",
+  "TC16",
+  "TC17",
+  "TC18",
+  "TC19",
+  "TC20",
+  "TC21",
+  "TC22",
+] as const;
+/**
+ * TipoCassa: the professional pension fund, e.g. TC01 lawyers, TC04 engineers and architects,
+ * TC22 INPS (the 4% rivalsa of the gestione separata).
+ */
+export type PensionFundType = (typeof pensionFundTypes)[number];
+
 export interface Address {
   /** Street, without the civic number when `streetNumber` is given. */
   street: string;
@@ -102,13 +190,41 @@ export interface Address {
   country?: string;
 }
 
+/** Fiscal representative (RappresentanteFiscale) of a non-resident seller. */
+export interface FiscalRepresentative {
+  /** Italian Partita IVA, or the foreign VAT number when `vatCountry` is set. */
+  vatNumber: string;
+  /** Country that issued `vatNumber`, default "IT". */
+  vatCountry?: string;
+  fiscalCode?: string;
+  name: string;
+}
+
+/** Fiscal representative of a non-resident buyer (RappresentanteFiscale of the recipient). */
+export interface BuyerFiscalRepresentative {
+  /** Italian Partita IVA, or the foreign VAT number when `vatCountry` is set. */
+  vatNumber: string;
+  /** Country that issued `vatNumber`, default "IT". */
+  vatCountry?: string;
+  name: string;
+}
+
 export interface Seller {
-  /** Italian Partita IVA, 11 digits. */
+  /**
+   * Italian Partita IVA, 11 digits. A non-resident seller identified in Italy (directly,
+   * through a representative or a permanent establishment) puts the Italian Partita IVA it was
+   * assigned here and its foreign head office in `address`.
+   */
   vatNumber: string;
   fiscalCode?: string;
   name: string;
   taxRegime: TaxRegime;
+  /** Registered office (Sede); the foreign head office of a non-resident seller. */
   address: Address;
+  /** Italian permanent establishment (StabileOrganizzazione) of a seller based abroad. */
+  permanentEstablishment?: Address;
+  /** Fiscal representative of a seller based abroad; not with `permanentEstablishment`. */
+  fiscalRepresentative?: FiscalRepresentative;
 }
 
 export interface Buyer {
@@ -125,12 +241,17 @@ export interface Buyer {
   fiscalCode?: string;
   name: string;
   address: Address;
+  /** Italian permanent establishment (StabileOrganizzazione) of a buyer based abroad. */
+  permanentEstablishment?: Address;
+  /** Fiscal representative of a buyer based abroad; not with `permanentEstablishment`. */
+  fiscalRepresentative?: BuyerFiscalRepresentative;
   /**
-   * SDI recipient code (codice destinatario), 7 characters. Defaults to "0000000" for Italian
-   * buyers and "XXXXXXX" for foreign ones, the only code allowed for them.
+   * SDI recipient code (codice destinatario). FPR12: 7 characters, defaulting to "0000000" for
+   * Italian buyers and "XXXXXXX" for foreign ones, the only code allowed for them. FPA12:
+   * required, the 6-character codice univoco ufficio listed in IPA.
    */
   recipientCode?: string;
-  /** Certified email (PEC), used only with recipient code "0000000". */
+  /** Certified email (PEC), used only with FPR12 and recipient code "0000000". */
   pec?: string;
 }
 
@@ -163,7 +284,29 @@ export interface PriceAdjustment {
   amountCents?: number;
 }
 
+/**
+ * A discount or surcharge on the whole invoice. It is applied to the sum of the line totals, in
+ * cascade with the other document adjustments, and spread over the VAT rates in proportion to
+ * their taxable amounts. Each share is rendered as a discount (SC) or surcharge (AC) line.
+ */
+export interface DocumentAdjustment {
+  /** Discount (default) or surcharge. */
+  kind?: "discount" | "surcharge";
+  /** Percentage of the running taxable amount with at most 2 decimals. Set this or `amountCents`. */
+  percent?: number;
+  /** Total amount in euro cents, before VAT. Set this or `percent`. */
+  amountCents?: number;
+  /** Text of the generated lines, default "Sconto" or "Maggiorazione". */
+  description?: string;
+}
+
 export interface InvoiceLine {
+  /**
+   * Line type (TipoCessionePrestazione): a discount (SC), premium (PR), rebate (AB) or
+   * accessory charge (AC). Informative: the line total is still the price times the quantity,
+   * so a discount line takes a negative price.
+   */
+  kind?: "discount" | "premium" | "rebate" | "charge";
   description: string;
   /** Decimal quantity with up to 8 decimals. Omit for a single service or charge. */
   quantity?: number | string;
@@ -178,18 +321,105 @@ export interface InvoiceLine {
   nature?: Nature;
   /** Law reference printed in the VAT summary for zero-rated lines (RiferimentoNormativo). */
   legalReference?: string;
+  /** The line is subject to the invoice's withholdings (Ritenuta SI). Requires `withholdings`. */
+  withholding?: boolean;
+}
+
+/**
+ * A withholding tax or contribution the buyer withholds and pays to the State on the seller's
+ * behalf (DatiRitenuta). It applies to the lines with `withholding: true` and to the pension
+ * fund contributions with `withholding: true`.
+ */
+export interface Withholding {
+  type: WithholdingType;
+  /** Withholding rate as a percentage above 0 and at most 100, with at most 2 decimals. */
+  rate: number;
+  /** CausalePagamento code, e.g. "A" for professional work. */
+  reason: PaymentReason;
+  /**
+   * Share of the subject amount the rate applies to, as a percentage above 0 and at most 100
+   * with at most 2 decimals; default 100. Sales agents are withheld on 50% (or 20%) of the
+   * commission.
+   */
+  basePercent?: number;
+}
+
+/**
+ * A professional pension fund contribution charged to the buyer (DatiCassaPrevidenziale). It
+ * is added to the taxable amount of its VAT rate.
+ */
+export interface PensionFund {
+  type: PensionFundType;
+  /** Contribution rate (AlCassa) as a percentage above 0 and at most 100, e.g. 4. */
+  rate: number;
+  /** VAT rate on the contribution, usually the rate of the fee. Zero requires `nature`. */
+  vatRate: number;
+  nature?: Nature;
+  /** The contribution is subject to the withholdings (Ritenuta SI), as INPS rivalsa is. */
+  withholding?: boolean;
+  /**
+   * Amount the contribution is computed on (ImponibileCassa), in cents. Defaults to the taxable
+   * amount of the lines and document adjustments.
+   */
+  taxableCents?: number;
+  /** Administrative reference, up to 20 ASCII characters (RiferimentoAmministrazione). */
+  reference?: string;
+}
+
+/**
+ * A document the invoice refers to: a purchase order, contract, agreement or receipt
+ * (DatiDocumentiCorrelati). Public administrations use it for the CIG and CUP codes.
+ */
+export interface DocumentReference {
+  /** Document number, up to 20 ASCII characters (IdDocumento). */
+  id: string;
+  /** Document date, YYYY-MM-DD. */
+  date?: string;
+  /** Invoice lines the reference applies to, 1-based; omit when it covers the whole invoice. */
+  lineNumbers?: number[];
+  /** Order, contract or agreement code, up to 100 characters (CodiceCommessaConvenzione). */
+  itemCode?: string;
+  /** Codice Unico di Progetto, up to 15 ASCII characters (CodiceCUP). */
+  cup?: string;
+  /** Codice Identificativo Gara, up to 15 ASCII characters (CodiceCIG). */
+  cig?: string;
+}
+
+/** One payment of an invoice paid in instalments (a DettaglioPagamento). */
+export interface Installment {
+  /** YYYY-MM-DD. */
+  dueDate?: string;
+  /** Amount in cents; give it on every instalment or on none (the payable amount is then split equally). */
+  amountCents?: number;
+  /** Defaults to the payment's method. */
+  method?: PaymentMethod;
+  /** Defaults to the payment's IBAN. */
+  iban?: string;
+  /** Defaults to the payment's bank. */
+  bank?: string;
+  /** Defaults to the payment's beneficiary. */
+  beneficiary?: string;
 }
 
 export interface Payment {
   method: PaymentMethod;
-  /** YYYY-MM-DD. */
+  /**
+   * Payment terms (CondizioniPagamento): "full" (TP02), "installments" (TP01) or "advance" (TP03).
+   * Defaults to "installments" when `installments` is given, otherwise "full".
+   */
+  terms?: "full" | "installments" | "advance";
+  /** YYYY-MM-DD. Not allowed with `installments`: give each instalment its own date. */
   dueDate?: string;
   iban?: string;
   bank?: string;
   beneficiary?: string;
+  /** Each instalment renders one DettaglioPagamento. */
+  installments?: Installment[];
 }
 
 export interface InvoiceInput {
+  /** Transmission format: FPR12 (default) for private recipients, FPA12 for public administrations. */
+  format?: TransmissionFormat;
   type?: DocumentType;
   /** Invoice number, up to 20 ASCII characters with at least one digit, e.g. "12/MZ". */
   number: string;
@@ -200,12 +430,27 @@ export interface InvoiceInput {
   issuer?: ThirdPartyIssuer;
   transmitter: Transmitter;
   lines: InvoiceLine[];
-  /** VAT exigibility: immediate (default), deferred or split payment. */
-  vatExigibility?: "I" | "D" | "S";
+  /** Discounts and surcharges on the whole invoice, applied in order after the lines. */
+  adjustments?: DocumentAdjustment[];
+  /** Pension fund contributions, computed after the document adjustments. */
+  pensionFunds?: PensionFund[];
+  /** Withholding taxes and contributions, one per type. */
+  withholdings?: Withholding[];
+  /**
+   * VAT exigibility: immediate (default), deferred or split payment. With split payment the
+   * buyer pays the VAT to the Treasury, so the payable amount excludes it.
+   */
+  vatExigibility?: VatExigibility;
   /** Free text (Causale), split into 200-character elements. */
   description?: string;
-  /** Buyer's purchase order this invoice refers to (DatiOrdineAcquisto). */
-  orderReference?: { id: string; date?: string };
+  /** Buyer's purchase orders this invoice refers to (DatiOrdineAcquisto). */
+  orderReference?: DocumentReference | DocumentReference[];
+  /** Contracts this invoice refers to (DatiContratto). */
+  contractReference?: DocumentReference | DocumentReference[];
+  /** Framework agreements (convenzioni) this invoice refers to (DatiConvenzione). */
+  agreementReference?: DocumentReference | DocumentReference[];
+  /** Receipts of the goods or services this invoice refers to (DatiRicezione). */
+  receiptReference?: DocumentReference | DocumentReference[];
   /** Invoices corrected by a credit or debit note (DatiFattureCollegate). */
   linkedInvoices?: { number: string; date: string }[];
   payment?: Payment;
@@ -226,11 +471,45 @@ export interface VatSummary {
 
 export interface InvoiceTotals {
   lines: { lineTotalCents: number }[];
+  /** Lines generated from the document adjustments, in rendered order after `lines`. */
+  adjustmentLines: {
+    adjustmentIndex: number;
+    vatRate: number;
+    nature?: Nature;
+    amountCents: number;
+    /** Present when every line of its VAT group is subject to withholding (Ritenuta SI). */
+    withholding?: true;
+  }[];
+  /** Pension fund contributions, in input order. */
+  pensionFunds: {
+    type: PensionFundType;
+    /** Amount the contribution is computed on (ImponibileCassa). */
+    taxableCents: number;
+    contributionCents: number;
+    vatRate: number;
+    nature?: Nature;
+  }[];
+  /** Withholdings, in input order. */
+  withholdings: {
+    type: WithholdingType;
+    rate: number;
+    reason: PaymentReason;
+    /** Amount the rate applies to: the subject amount times `basePercent`. */
+    taxableCents: number;
+    amountCents: number;
+  }[];
   summary: VatSummary[];
   taxableCents: number;
   vatCents: number;
-  /** Taxable amount plus VAT (ImportoTotaleDocumento). */
+  /** Taxable amount plus VAT (ImportoTotaleDocumento), gross of withholdings. */
   totalCents: number;
+  /** Sum of the withholdings. */
+  withholdingCents: number;
+  /**
+   * Amount the buyer pays the seller (ImportoPagamento): the total less the withholdings, and
+   * less the VAT with split payment.
+   */
+  payableCents: number;
   stampDutyCents: number;
 }
 
