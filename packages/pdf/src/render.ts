@@ -78,11 +78,21 @@ function vatLabel(element: XmlElement | undefined): string | undefined {
     : `Id. fiscale IVA\u00a0${id}`;
 }
 
+/** Denominazione, or Nome and Cognome of a natural person. */
+function partyName(parent: XmlElement | undefined): string | undefined {
+  const denomination =
+    textAt(parent, "Anagrafica/Denominazione") ??
+    textAt(parent, "Denominazione");
+  if (denomination) return denomination;
+  const first = textAt(parent, "Anagrafica/Nome");
+  const last = textAt(parent, "Anagrafica/Cognome");
+  return [first, last].filter(Boolean).join(" ") || undefined;
+}
+
 function representative(element: XmlElement | undefined): string | undefined {
   if (!element) return;
   const data = find(element, "DatiAnagrafici") ?? element;
-  const name =
-    textAt(data, "Anagrafica/Denominazione") ?? textAt(data, "Denominazione");
+  const name = partyName(data);
   const fiscalCode = textAt(data, "CodiceFiscale");
   return [name, vatLabel(data), fiscalCode && `Codice fiscale ${fiscalCode}`]
     .filter(Boolean)
@@ -168,7 +178,7 @@ export function renderPages(
 
   const seller = find(header, "CedentePrestatore");
   const sellerData = find(seller, "DatiAnagrafici");
-  const sellerName = textAt(sellerData, "Anagrafica/Denominazione") ?? "";
+  const sellerName = partyName(sellerData) ?? "";
   const layout = new Layout(`${typeLabel} ${numberLine} - ${sellerName}`);
 
   // Title block.
@@ -219,7 +229,7 @@ export function renderPages(
   const buyerLines: Styled[] = [
     { text: "CESSIONARIO / COMMITTENTE", font: "bold", size: 7, gray: 0.4 },
     {
-      text: textAt(buyerData, "Anagrafica/Denominazione") ?? "",
+      text: partyName(buyerData) ?? "",
       font: "bold",
       size: 10,
     },

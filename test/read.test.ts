@@ -245,25 +245,22 @@ test("a received batch maps each body and lists what the builder cannot express"
     (typeof parsed.invoices)[0],
     (typeof parsed.invoices)[0],
   ];
-  const header = [
-    "FatturaElettronicaHeader.CessionarioCommittente.DatiAnagrafici.Anagrafica.Nome",
-    "FatturaElettronicaHeader.CessionarioCommittente.DatiAnagrafici.Anagrafica.Cognome",
-  ];
   assert.deepEqual(first.unsupported, [
-    ...header,
     "FatturaElettronicaBody[0].DatiGenerali.DatiTrasporto",
     "FatturaElettronicaBody[0].DatiBeniServizi.DettaglioLinee[0].CodiceArticolo[0]",
     "FatturaElettronicaBody[0].DatiBeniServizi.DettaglioLinee[0].PrezzoUnitario",
     "FatturaElettronicaBody[0].Allegati[0]",
   ]);
-  assert.deepEqual(second.unsupported, header);
+  // The natural-person buyer is Nome and Cognome, which the builder writes too.
+  assert.deepEqual(second.unsupported, []);
 
   const { input } = first;
   assert.equal(input.number, "FT/118");
   assert.equal(input.seller.name, "Forniture Rossi & Figli Srl");
   assert.deepEqual(input.buyer, {
     fiscalCode: "RSSMRA85T10A562S",
-    name: "Mario Rossi",
+    name: "Mario",
+    surname: "Rossi",
     address: {
       street: "Via Verdi 2",
       postalCode: "25122",
@@ -309,7 +306,7 @@ test("a received batch maps each body and lists what the builder cannot express"
     },
   ]);
 
-  // The second body has only the header's unsupported fields, so it rebuilds as declared.
+  // The second body has nothing unsupported, so it rebuilds as declared.
   assert.equal(second.input.number, "FT/119");
   assert.equal(second.input.payment, undefined);
   const rebuilt = buildInvoice(second.input);
@@ -698,6 +695,39 @@ test("non-FatturaPA documents, missing elements and bad amounts are rejected wit
     {
       path: "FatturaElettronicaBody[0].DatiBeniServizi.DettaglioLinee[1].AliquotaIVA",
       message: 'must be a percentage with at most 2 decimals, found "4.000"',
+    },
+  ]);
+});
+
+test("a natural-person seller and buyer read back as name and surname", () => {
+  const { xml } = buildInvoice(schemaFixtures.naturalPersons!);
+  const [received] = parseInvoice(xml).invoices;
+  const { input } = received!;
+  assert.deepEqual(received!.unsupported, []);
+  assert.equal(input.seller.name, "Giulia");
+  assert.equal(input.seller.surname, "Bianchi");
+  assert.equal(input.buyer.name, "Mario");
+  assert.equal(input.buyer.surname, "Rossi");
+  assert.equal(buildInvoice(input).xml, xml);
+
+  // A company invoice keeps name alone: no surname key appears.
+  const company = parseInvoice(buildInvoice(base).xml).invoices[0]!.input;
+  assert.equal(company.buyer.name, "Trattoria Il Portico");
+  assert.equal("surname" in company.buyer, false);
+  assert.equal("surname" in company.seller, false);
+});
+
+test("a lone Nome without Cognome is reported at Cognome", () => {
+  const xml = buildInvoice(schemaFixtures.naturalPersons!).xml.replace(
+    "<Cognome>Rossi</Cognome>",
+    "",
+  );
+  assert.ok(xml.includes("<Nome>Mario</Nome>"));
+  assert.ok(!xml.includes("<Cognome>Rossi</Cognome>"));
+  assert.deepEqual(issuesOf(xml), [
+    {
+      path: "FatturaElettronicaHeader.CessionarioCommittente.DatiAnagrafici.Anagrafica.Cognome",
+      message: "is required",
     },
   ]);
 });

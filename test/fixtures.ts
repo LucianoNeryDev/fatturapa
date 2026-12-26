@@ -202,8 +202,29 @@ export const professionalToPublicAdministration: InvoiceInput = {
 };
 
 /** Every generated variant, validated against the official schema and read back. */
+/** A sole trader and a private buyer, identified by Nome and Cognome (Anagrafica). */
+export const naturalPersons: InvoiceInput = {
+  ...base,
+  issuer: undefined,
+  transmitter: { code: base.seller.vatNumber, sequence: "00001" },
+  seller: {
+    vatNumber: base.seller.vatNumber,
+    name: "Giulia",
+    surname: "Bianchi",
+    taxRegime: "RF01",
+    address: base.seller.address,
+  },
+  buyer: {
+    fiscalCode: "RSSMRA85T10A562S",
+    name: "Mario",
+    surname: "Rossi",
+    address: base.buyer.address,
+  },
+};
+
 export const schemaFixtures: Record<string, InvoiceInput> = {
   invoice: base,
+  naturalPersons,
   creditNote: {
     ...base,
     type: "TD04",
