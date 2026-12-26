@@ -24,6 +24,7 @@ import {
   foreign,
   germanSeller,
   italianEstablishment,
+  naturalPersons,
   professional,
   professionalInps,
   professionalToPublicAdministration,
@@ -1540,4 +1541,108 @@ test("equal instalments must each get at least one cent", () => {
       },
     }),
   );
+});
+
+test("natural persons render Nome and Cognome instead of Denominazione", () => {
+  const invoice = buildInvoice(naturalPersons);
+  const xml = compact(invoice.xml);
+  assert.match(
+    xml,
+    /<CedentePrestatore><DatiAnagrafici><IdFiscaleIVA><IdPaese>IT<\/IdPaese><IdCodice>20000000008<\/IdCodice><\/IdFiscaleIVA><Anagrafica><Nome>Giulia<\/Nome><Cognome>Bianchi<\/Cognome><\/Anagrafica><RegimeFiscale>RF01<\/RegimeFiscale>/,
+  );
+  assert.match(
+    xml,
+    /<CessionarioCommittente><DatiAnagrafici><CodiceFiscale>RSSMRA85T10A562S<\/CodiceFiscale><Anagrafica><Nome>Mario<\/Nome><Cognome>Rossi<\/Cognome><\/Anagrafica><\/DatiAnagrafici>/,
+  );
+  assert.ok(!invoice.xml.includes("<Denominazione>"));
+
+  // Only the name changes: totals are those of the same invoice with company names.
+  const company = buildInvoice({
+    ...naturalPersons,
+    seller: { ...base.seller },
+    buyer: { ...base.buyer },
+  });
+  assert.equal(invoice.totalCents, company.totalCents);
+  assert.deepEqual(
+    invoice.summary.map(({ vatRate, taxableCents, vatCents }) => ({
+      vatRate,
+      taxableCents,
+      vatCents,
+    })),
+    company.summary.map(({ vatRate, taxableCents, vatCents }) => ({
+      vatRate,
+      taxableCents,
+      vatCents,
+    })),
+  );
+});
+
+test("a natural-person seller renders Nome and Cognome in its own Anagrafica", () => {
+  const seller = buildInvoice({
+    ...naturalPersons,
+    seller: { ...naturalPersons.seller, surname: "Bianchi" },
+  });
+  assert.match(
+    compact(seller.xml),
+    /<CedentePrestatore><DatiAnagrafici>.*?<Anagrafica><Nome>Giulia<\/Nome><Cognome>Bianchi<\/Cognome><\/Anagrafica>/,
+  );
+});
+
+test("natural-person names are 1-60 characters each and Latin-1", () => {
+  // 61 characters with surname: reported at .name and .surname; 60 passes.
+  const long = "a".repeat(61);
+  assert.deepEqual(
+    issues({
+      ...naturalPersons,
+      buyer: { ...naturalPersons.buyer, name: long, surname: long },
+    }),
+    ["buyer.name", "buyer.surname"],
+  );
+  assert.equal(
+    issues({
+      ...naturalPersons,
+      buyer: {
+        ...naturalPersons.buyer,
+        name: "a".repeat(60),
+        surname: "b".repeat(60),
+      },
+    }).length,
+    0,
+  );
+  assert.deepEqual(
+    issues({
+      ...naturalPersons,
+      seller: { ...naturalPersons.seller, name: long, surname: "" },
+    }),
+    ["seller.name", "seller.surname"],
+  );
+  // Without surname the 80-character Denominazione limit stays: 61 passes, 81 fails.
+  assert.equal(
+    issues({
+      ...naturalPersons,
+      buyer: {
+        ...naturalPersons.buyer,
+        surname: undefined,
+        name: "a".repeat(61),
+      },
+    }).length,
+    0,
+  );
+  assert.deepEqual(
+    issues({
+      ...naturalPersons,
+      buyer: {
+        ...naturalPersons.buyer,
+        surname: undefined,
+        name: "a".repeat(81),
+      },
+    }),
+    ["buyer.name"],
+  );
+  // A character outside Latin-1 is reported at the field that holds it.
+  const nonLatin = issues({
+    ...naturalPersons,
+    buyer: { ...naturalPersons.buyer, surname: "Rossi ☃" },
+  });
+  assert.deepEqual(nonLatin, ["buyer.surname"]);
 });

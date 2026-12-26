@@ -373,6 +373,34 @@ class Reader {
     return this.personName(this.child(parent, "Anagrafica", true));
   }
 
+  /**
+   * The Anagrafica of a seller or buyer: Denominazione, or Nome and Cognome of a natural person,
+   * which the builder writes back as they are. A lone Nome or Cognome (not valid alone) is
+   * joined into `name` and flagged.
+   */
+  partyName(parent: Node | undefined): { name: string; surname?: string } {
+    const anagrafica = this.child(parent, "Anagrafica", true);
+    if (!anagrafica) return { name: "" };
+    const denomination = this.child(anagrafica, "Denominazione");
+    if (denomination)
+      return { name: this.required(anagrafica, "Denominazione") };
+    const first = this.child(anagrafica, "Nome");
+    const last = this.child(anagrafica, "Cognome");
+    if (!first && !last) {
+      this.issue(join(anagrafica.path, "Denominazione"), "is required");
+      return { name: "" };
+    }
+    if (!first || !last) {
+      if (!first) this.issue(join(anagrafica.path, "Nome"), "is required");
+      if (!last) this.issue(join(anagrafica.path, "Cognome"), "is required");
+      for (const node of [first, last]) if (node) this.flag(node);
+      return { name: [first?.text, last?.text].filter(Boolean).join(" ") };
+    }
+    const name = this.required(anagrafica, "Nome");
+    const surname = this.required(anagrafica, "Cognome");
+    return { name, surname };
+  }
+
   address(
     parent: Node | undefined,
     name: string,
@@ -439,7 +467,9 @@ function readHeader(
   };
   const sellerFiscalCode = r.text(supplierData, "CodiceFiscale");
   if (sellerFiscalCode) seller.fiscalCode = sellerFiscalCode;
-  seller.name = r.anagrafica(supplierData);
+  const sellerName = r.partyName(supplierData);
+  seller.name = sellerName.name;
+  if (sellerName.surname !== undefined) seller.surname = sellerName.surname;
   seller.taxRegime =
     r.code(supplierData, "RegimeFiscale", taxRegimes, true) ?? "RF01";
   seller.address = r.address(supplier, "Sede", true) ?? seller.address;
@@ -463,13 +493,14 @@ function readHeader(
   const customerData = r.child(customer, "DatiAnagrafici", true);
   const customerId = r.fiscalId(customerData, "IdFiscaleIVA");
   const buyerFiscalCode = r.text(customerData, "CodiceFiscale");
+  const buyerName = r.partyName(customerData);
   const buyer: Buyer = {
     ...(customerId && {
       vatNumber: customerId.code,
       vatCountry: customerId.country,
     }),
     ...(buyerFiscalCode && { fiscalCode: buyerFiscalCode }),
-    name: r.anagrafica(customerData),
+    ...buyerName,
     address: r.address(customer, "Sede", true) ?? { street: "", city: "" },
     recipientCode,
     ...(pec && { pec }),

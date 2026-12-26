@@ -52,7 +52,8 @@ All amounts are integer euro cents (`2490` is €24.90). Quantities and percenta
 | ------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `vatNumber`              | yes      | Italian Partita IVA, 11 digits with a valid check digit. A non-resident seller puts the one it was assigned in Italy.                                                                        |
 | `fiscalCode`             |          | Codice fiscale, when it differs from the Partita IVA.                                                                                                                                        |
-| `name`                   | yes      | Company name, up to 80 characters.                                                                                                                                                           |
+| `name`                   | yes      | Company name (`Denominazione`), up to 80 characters, or the first name (`Nome`) when `surname` is set.                                                                                       |
+| `surname`                |          | Surname (`Cognome`) of a natural-person seller, 1–60 characters; `name` is then the first name, 1–60 characters. See [Natural persons](#natural-persons).                                    |
 | `taxRegime`              | yes      | `RegimeFiscale`: `RF01` ordinary, `RF19` flat-rate (forfettario), or another `RF` code.                                                                                                      |
 | `address`                | yes      | Registered office, see [Address](#address). Abroad for a non-resident seller.                                                                                                                |
 | `permanentEstablishment` |          | Italian permanent establishment (`StabileOrganizzazione`) of a seller based abroad, an [Address](#address). See [Foreign sellers and representatives](#foreign-sellers-and-representatives). |
@@ -65,7 +66,8 @@ All amounts are integer euro cents (`2490` is €24.90). Quantities and percenta
 | `vatNumber`              | see below | Italian Partita IVA, or a foreign tax identifier for a [foreign buyer](#foreign-buyers).                                                                                                  |
 | `vatCountry`             |           | Country that issued `vatNumber`; defaults to the address country.                                                                                                                         |
 | `fiscalCode`             | see below | Italian codice fiscale, 11 digits or 16 characters with omocodia.                                                                                                                         |
-| `name`                   | yes       | Up to 80 characters.                                                                                                                                                                      |
+| `name`                   | yes       | Company name (`Denominazione`), up to 80 characters, or the first name (`Nome`) when `surname` is set.                                                                                    |
+| `surname`                |           | Surname (`Cognome`) of a natural-person buyer, 1–60 characters; `name` is then the first name, 1–60 characters. See [Natural persons](#natural-persons).                                  |
 | `address`                | yes       | See [Address](#address). Its country decides whether the buyer is foreign.                                                                                                                |
 | `permanentEstablishment` |           | Italian permanent establishment (`StabileOrganizzazione`) of a buyer based abroad, an [Address](#address). Not with `fiscalRepresentative`.                                               |
 | `fiscalRepresentative`   |           | Fiscal representative of a buyer based abroad: `vatNumber`, optional `vatCountry` (default `IT`) and `name`.                                                                              |
@@ -73,6 +75,21 @@ All amounts are integer euro cents (`2490` is €24.90). Quantities and percenta
 | `pec`                    |           | Certified email, only for FPR12 with recipient code `0000000`.                                                                                                                            |
 
 An Italian buyer needs a `vatNumber`, a `fiscalCode` or both. Private consumers usually have only a fiscal code.
+
+### Natural persons
+
+A seller or buyer who is a person (a sole trader, a private buyer) is identified by first name and surname instead of a company name. Set `surname` together with `name` as the first name:
+
+```ts
+buyer: {
+  fiscalCode: "RSSMRA85T10A562S",
+  name: "Mario",
+  surname: "Rossi",
+  address: { street: "Via Milano 10", postalCode: "25126", city: "Brescia", province: "BS" },
+}
+```
+
+The XML then writes `<Anagrafica><Nome>Mario</Nome><Cognome>Rossi</Cognome></Anagrafica>` instead of `<Denominazione>`. With `surname` set, `name` and `surname` are each 1–60 characters of printable Latin-1, reported at `seller.name`, `seller.surname`, `buyer.name` or `buyer.surname`; without it, `name` keeps the 80-character company limit. `parseInvoice` reads `Nome` and `Cognome` back into `name` and `surname`.
 
 ### Address
 
@@ -429,7 +446,7 @@ The result has the file's `format` (`FPR12` or `FPA12`) and one entry in `invoic
 
 ### Unsupported elements
 
-Every element is tracked: one that the mapping does not consume, or cannot express exactly, is listed in `unsupported` by its path (the outermost such element, with an index on repeatable elements). Common ones are `DatiTrasporto`, `DatiDDT`, `DatiSAL`, `CodiceArticolo`, `AltriDatiGestionali`, `DataInizioPeriodo`, `IscrizioneREA`, `Contatti`, `Arrotondamento`, every `Allegati` (returned in `attachments`), a person's `Nome` and `Cognome` (joined into `name`, which the builder writes as `Denominazione`), a currency other than EUR, and codes outside the library's lists, such as a `TD06` document type or the old `N2` nature. Such codes are kept in `input` as written. Header paths appear in the list of every invoice of the file.
+Every element is tracked: one that the mapping does not consume, or cannot express exactly, is listed in `unsupported` by its path (the outermost such element, with an index on repeatable elements). Common ones are `DatiTrasporto`, `DatiDDT`, `DatiSAL`, `CodiceArticolo`, `AltriDatiGestionali`, `DataInizioPeriodo`, `IscrizioneREA`, `Contatti`, `Arrotondamento`, every `Allegati` (returned in `attachments`), a fiscal representative's or third-party issuer's `Nome` and `Cognome` (joined into `name`, which the builder writes as `Denominazione`), a currency other than EUR, and codes outside the library's lists, such as a `TD06` document type or the old `N2` nature. Such codes are kept in `input` as written. Header paths appear in the list of every invoice of the file.
 
 An empty `unsupported` means `buildInvoice(input)` writes the same elements with the same values, apart from the totals it recomputes, which match `declared` whenever the seller computed them as SDI does. A file generated by this library reads back with an empty list, and rebuilding it gives the same file byte for byte.
 

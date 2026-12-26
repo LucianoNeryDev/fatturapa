@@ -217,7 +217,13 @@ export interface Seller {
    */
   vatNumber: string;
   fiscalCode?: string;
+  /**
+   * Company name (Denominazione), or the first name (Nome) of a natural person when `surname` is
+   * set: a sole trader invoices with Nome and Cognome instead of a company name.
+   */
   name: string;
+  /** Surname (Cognome) of a natural-person seller; set it with `name` as the first name. */
+  surname?: string;
   taxRegime: TaxRegime;
   /** Registered office (Sede); the foreign head office of a non-resident seller. */
   address: Address;
@@ -239,7 +245,13 @@ export interface Buyer {
   vatCountry?: string;
   /** Italian codice fiscale; not allowed for foreign buyers. */
   fiscalCode?: string;
+  /**
+   * Company name (Denominazione), or the first name (Nome) of a natural person when `surname` is
+   * set: a private buyer is identified by Nome and Cognome, with a codice fiscale.
+   */
   name: string;
+  /** Surname (Cognome) of a natural-person buyer; set it with `name` as the first name. */
+  surname?: string;
   address: Address;
   /** Italian permanent establishment (StabileOrganizzazione) of a buyer based abroad. */
   permanentEstablishment?: Address;

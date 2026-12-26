@@ -4,7 +4,11 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildInvoice, FatturaPAError } from "@lucianonerydev/fatturapa";
+import {
+  buildInvoice,
+  FatturaPAError,
+  type InvoiceInput,
+} from "@lucianonerydev/fatturapa";
 import { renderInvoicePdf } from "../src/index.js";
 import { formatAmount, formatDecimal } from "../src/format.js";
 import { encodeWinAnsi, textWidth } from "../src/pdf.js";
@@ -103,6 +107,30 @@ test("renders a structurally valid single-page PDF", () => {
   assert.match(pdf, /\/BaseFont \/Helvetica-Bold \/Encoding \/WinAnsiEncoding/);
   assert.match(pdf, /\/MediaBox \[0 0 595.28 841.89\]/);
   assert.doesNotMatch(pdf, /\/ID|\/CreationDate/);
+});
+
+test("a natural-person seller and buyer show Nome and Cognome", () => {
+  const input: InvoiceInput = {
+    ...professional,
+    seller: { ...professional.seller, name: "Giulia", surname: "Bianchi" },
+    buyer: {
+      fiscalCode: "RSSMRA85T10A562S",
+      name: "Mario",
+      surname: "Rossi",
+      address: professional.buyer.address,
+    },
+  };
+  const bytes = renderInvoicePdf(input);
+  checkStructure(bytes);
+  const content = pageContents(bytes).join("\n");
+  assert.ok(content.includes("(Giulia Bianchi) Tj"));
+  assert.ok(content.includes("(Mario Rossi) Tj"));
+  // Company names keep rendering from Denominazione.
+  assert.ok(
+    pageContents(renderInvoicePdf(professional))
+      .join("\n")
+      .includes("(Edilizia Bresciana Srl) Tj"),
+  );
 });
 
 test("the same input always yields the same bytes", () => {

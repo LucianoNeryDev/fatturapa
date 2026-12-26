@@ -296,6 +296,39 @@ function checkRepresentative(
   return { vatNumber, vatCountry, fiscalCode: rep.fiscalCode, name };
 }
 
+/**
+ * A seller's or buyer's name: Denominazione (up to 80 characters), or Nome and Cognome of a
+ * natural person (1-60 characters each) when `surname` is set.
+ */
+function checkPartyName(
+  check: Checker,
+  path: string,
+  party: { name: string; surname?: string },
+): { name: string; surname?: string } {
+  if (party.surname === undefined)
+    return { name: check.text(`${path}.name`, party.name, 80) };
+  return {
+    name: check.text(`${path}.name`, party.name, 60),
+    surname: check.text(`${path}.surname`, party.surname, 60),
+  };
+}
+
+/** Anagrafica: Nome and Cognome for a natural person, else Denominazione. */
+function anagrafica(
+  name: string | undefined,
+  surname: string | undefined,
+): XmlNode {
+  return surname !== undefined
+    ? [
+        "Anagrafica",
+        [
+          ["Nome", name],
+          ["Cognome", surname],
+        ],
+      ]
+    : ["Anagrafica", [["Denominazione", name]]];
+}
+
 /** Strips spaces and a leading country prefix from a foreign VAT number (EL for Greece). */
 function foreignVatNumber(value: string, idCountry: string): string {
   const compact = value.replace(/\s+/g, "").toUpperCase();
@@ -663,7 +696,7 @@ export function buildInvoice(input: InvoiceInput): Invoice {
     check.add("seller.fiscalCode", "is not a valid codice fiscale");
   if (!taxRegimes.includes(seller.taxRegime))
     check.add("seller.taxRegime", "is not a FatturaPA RegimeFiscale code");
-  const sellerName = check.text("seller.name", seller.name, 80);
+  const sellerName = checkPartyName(check, "seller", seller);
   const sellerAddress = checkAddress(check, "seller.address", seller.address);
   const sellerAbroad = country(seller.address) !== "IT";
   const sellerEstablishment = checkEstablishment(
@@ -709,7 +742,7 @@ export function buildInvoice(input: InvoiceInput): Invoice {
   }
   if (buyer.fiscalCode !== undefined && !isValidFiscalCode(buyer.fiscalCode))
     check.add("buyer.fiscalCode", "is not a valid codice fiscale");
-  const buyerName = check.text("buyer.name", buyer.name, 80);
+  const buyerName = checkPartyName(check, "buyer", buyer);
   const buyerAddress = checkAddress(check, "buyer.address", buyer.address);
   const buyerEstablishment = checkEstablishment(check, "buyer", buyer, foreign);
   const buyerRepresentative = checkRepresentative(
@@ -1101,7 +1134,7 @@ export function buildInvoice(input: InvoiceInput): Invoice {
                 [
                   ["IdFiscaleIVA", idFiscale(seller.vatNumber)],
                   ["CodiceFiscale", seller.fiscalCode],
-                  ["Anagrafica", [["Denominazione", sellerName]]],
+                  anagrafica(sellerName.name, sellerName.surname),
                   ["RegimeFiscale", seller.taxRegime],
                 ],
               ],
@@ -1148,7 +1181,7 @@ export function buildInvoice(input: InvoiceInput): Invoice {
                       ]
                     : undefined,
                   ["CodiceFiscale", buyer.fiscalCode],
-                  ["Anagrafica", [["Denominazione", buyerName]]],
+                  anagrafica(buyerName.name, buyerName.surname),
                 ],
               ],
               sede(buyerAddress),

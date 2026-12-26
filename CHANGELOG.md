@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Natural persons: `seller.surname` and `buyer.surname`. With `surname` set, `name` is the first name (`Nome`) and `surname` the last (`Cognome`), each 1–60 characters of printable Latin-1, written as `<Anagrafica><Nome>…</Nome><Cognome>…</Cognome></Anagrafica>` instead of `<Denominazione>`; without it the 80-character company name is unchanged. `parseInvoice` reads `Nome` and `Cognome` back into `name` and `surname`, so they are no longer listed in `unsupported`; a lone `Nome` or `Cognome` is reported as missing its partner. New example 05 with a sole trader and a private buyer.
+
 ## 0.2.0 - 2026-12-25
 
 - `type` must be `TD01`, `TD04`, `TD05` or `TD24`, and `vatExigibility` `I`, `D` or `S`: any other value (for example from a JS caller) is reported at `type` or `vatExigibility` instead of rendering XML SDI refuses. New exported lists `documentTypes` and `exigibilities` hold the codes.

@@ -182,4 +182,37 @@ export const examples: Record<string, { title: string; input: InvoiceInput }> =
         ],
       },
     },
+    "05-natural-persons": {
+      title:
+        "Natural persons (FPR12, TD01): a sole trader invoicing a private buyer, Nome and Cognome for both parties",
+      input: {
+        number: "5/2026",
+        date: "2026-05-04",
+        seller: { ...seller, name: "Giulia", surname: "Bianchi" },
+        buyer: {
+          fiscalCode: "RSSMRA85T10A562S",
+          name: "Mario",
+          surname: "Rossi",
+          address: {
+            street: "Via Fittizia",
+            streetNumber: "4",
+            postalCode: "25100",
+            city: "Brescia",
+            province: "BS",
+          },
+        },
+        transmitter: { ...transmitter, sequence: "00005" },
+        description: notice,
+        lines: [
+          {
+            description: "Consulenza sviluppo software",
+            quantity: "4",
+            unit: "ore",
+            unitPriceCents: 5000,
+            vatRate: 22,
+          },
+        ],
+        payment: { method: "MP05", dueDate: "2026-06-03", iban },
+      },
+    },
   };
