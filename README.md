@@ -68,6 +68,7 @@ const { xml, fileName, totalCents } = buildInvoice({
 - **Withholding tax and pension funds.** Ritenute (RT01–RT06) and casse previdenziali (TC01–TC22), with the net amount payable after withholdings and split payment.
 - **Payment.** Bank details, payment terms and instalments that add up exactly to the amount payable.
 - **Public administration.** FPA12 invoices with the IPA office code, CIG, CUP, contract and agreement references.
+- **Natural persons.** Sellers and buyers who are people (sole traders, private buyers) with `name` and `surname`, written as `Nome` and `Cognome` instead of `Denominazione`.
 - **Foreign parties.** Foreign buyers (tax identifier, recipient code `XXXXXXX`, CAP `00000`), non-resident sellers with an Italian VAT number, fiscal representatives and permanent establishments.
 - **Document types.** Invoices (TD01), credit notes (TD04), debit notes (TD05) and deferred invoices (TD24).
 - **Third-party issuing.** A platform can issue in the seller's name (`SoggettoEmittente` TZ).
@@ -88,7 +89,7 @@ It does **not** check:
 
 It does not transmit invoices either: send the XML through an SDI intermediary or your own SDI channel. The tests do not submit files to SDI, and a file that passes every check here can still be rejected by SDI or by the recipient.
 
-Not supported yet: buyers and sellers who are natural persons (`Nome` and `Cognome`), document types other than TD01, TD04, TD05 and TD24, and transport or delivery-note data. See the [roadmap](ROADMAP.md).
+Not supported yet: document types other than TD01, TD04, TD05 and TD24, and transport or delivery-note data. See the [roadmap](ROADMAP.md).
 
 The PDF courtesy copy is a separate package, [`@lucianonerydev/fatturapa-pdf`](packages/pdf/README.md).
 
